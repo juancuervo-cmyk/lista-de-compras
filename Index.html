@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Lista de Compras</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 80px;
+    }
+
+    header {
+      background-color: var(--primary);
+      color: white;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.18);
+      color: white;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Formulario para agregar */
+    .add-card {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      margin-bottom: 18px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    input[type="text"], select {
+      font-size: 1rem;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f9fafb;
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="text"]:focus, select:focus {
+      border-color: var(--primary);
+      background: white;
+    }
+
+    #itemInput {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    #categorySelect {
+      flex: 1;
+    }
+
+    .btn-add {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-add:active {
+      background: var(--primary-hover);
+      transform: scale(0.98);
+    }
+
+    /* Categorías */
+    .category-group {
+      margin-bottom: 18px;
+    }
+
+    .category-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .category-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+
+    .category-count {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: #e5e7eb;
+      padding: 2px 8px;
+      border-radius: 12px;
+    }
+
+    /* Lista de productos */
+    .item-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      transition: opacity 0.2s, transform 0.15s;
+    }
+
+    .item-card.checked {
+      opacity: 0.55;
+      background: #f9fafb;
+    }
+
+    .item-card.checked .item-name {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .item-checkbox {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--success);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .item-name {
+      flex: 1;
+      font-size: 1.02rem;
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      background: #f3f4f6;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+    }
+
+    .icon-btn:active {
+      background: #e5e7eb;
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+
+    .btn-delete {
+      color: var(--danger);
+      background: #fef2f2;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 20px;
+      font-size: 0.98rem;
+    }
+
+    .stats-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .btn-clear-checked {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🛒 Lista de Compras</h1>
+    <div class="header-actions">
+      <button class="btn-ghost" id="toggleSortBtn" title="Cambiar orden de categorías">Agrupado</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Formulario -->
+    <div class="add-card">
+      <div class="input-row">
+        <input type="text" id="itemInput" placeholder="Ej: Leche, manzanas, arroz..." autocomplete="off" />
+      </div>
+      <div class="controls-row">
+        <select id="categorySelect">
+          <option value="Lácteos">🥛 Lácteos</option>
+          <option value="Almacén">🥫 Almacén</option>
+          <option value="Verdulería">🥦 Verdulería</option>
+          <option value="Carnicería">🥩 Carnicería</option>
+          <option value="Panadería">🍞 Panadería</option>
+          <option value="Limpieza">🧼 Limpieza</option>
+          <option value="Otros">📦 Otros</option>
+        </select>
+        <button class="btn-add" id="addBtn">Agregar</button>
+      </div>
+    </div>
+
+    <!-- Contenedor de la lista -->
+    <div id="listContainer"></div>
+  </div>
+
+  <!-- Barra inferior -->
+  <div class="stats-bar">
+    <span id="statsText">0 productos</span>
+    <button class="btn-clear-checked" id="clearCheckedBtn">Borrar tachados</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'mi_lista_compras_v1';
+    const CATEGORIES = ['Lácteos', 'Almacén', 'Verdulería', 'Carnicería', 'Panadería', 'Limpieza', 'Otros'];
+
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
+      { id: 1, name: 'Leche entera', category: 'Lácteos', checked: false },
+      { id: 2, name: 'Queso cremoso', category: 'Lácteos', checked: false },
+      { id: 3, name: 'Fideos', category: 'Almacén', checked: false },
+      { id: 4, name: 'Tomates', category: 'Verdulería', checked: true }
+    ];
+
+    let groupByCategory = true;
+
+    const itemInput = document.getElementById('itemInput');
+    const categorySelect = document.getElementById('categorySelect');
+    const addBtn = document.getElementById('addBtn');
+    const listContainer = document.getElementById('listContainer');
+    const statsText = document.getElementById('statsText');
+    const clearCheckedBtn = document.getElementById('clearCheckedBtn');
+    const toggleSortBtn = document.getElementById('toggleSortBtn');
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function addItem() {
+      const name = itemInput.value.trim();
+      if (!name) return;
+
+      items.push({
+        id: Date.now(),
+        name,
+        category: categorySelect.value,
+        checked: false
+      });
+
+      itemInput.value = '';
+      itemInput.focus();
+      save();
+      render();
+    }
+
+    function toggleItem(id) {
+      const item = items.find(i => i.id === id);
+      if (item) {
+        item.checked = !item.checked;
+        save();
+        render();
+      }
+    }
+
+    function deleteItem(id) {
+      items = items.filter(i => i.id !== id);
+      save();
+      render();
+    }
+
+    function moveItem(id, direction, categoryFilter = null) {
+      // Si está agrupado por categoría, movemos el ítem respecto al ítem anterior/siguiente de la misma categoría
+      if (categoryFilter) {
+        const groupIndices = items
+          .map((item, idx) => (item.category === categoryFilter ? idx : -1))
+          .filter(idx => idx !== -1);
+
+        const currentGlobalIdx = items.findIndex(i => i.id === id);
+        const posInGroup = groupIndices.indexOf(currentGlobalIdx);
+        const targetPosInGroup = posInGroup + direction;
+
+        if (targetPosInGroup < 0 || targetPosInGroup >= groupIndices.length) return;
+
+        const targetGlobalIdx = groupIndices[targetPosInGroup];
+        [items[currentGlobalIdx], items[targetGlobalIdx]] = [items[targetGlobalIdx], items[currentGlobalIdx]];
+      } else {
+        const idx = items.findIndex(i => i.id === id);
+        const targetIdx = idx + direction;
+        if (targetIdx < 0 || targetIdx >= items.length) return;
+        [items[idx], items[targetIdx]] = [items[targetIdx], items[idx]];
+      }
+
+      save();
+      render();
+    }
+
+    function createItemElement(item, indexInList, totalInList, categoryFilter) {
+      const li = document.createElement('li');
+      li.className = `item-card ${item.checked ? 'checked' : ''}`;
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'item-checkbox';
+      checkbox.checked = item.checked;
+      checkbox.onchange = () => toggleItem(item.id);
+
+      const span = document.createElement('span');
+      span.className = 'item-name';
+      span.textContent = groupByCategory ? item.name : `${item.name} (${item.category})`;
+      span.onclick = () => toggleItem(item.id);
+
+      const actions = document.createElement('div');
+      actions.className = 'item-actions';
+
+      const upBtn = document.createElement('button');
+      upBtn.className = 'icon-btn';
+      upBtn.innerHTML = '▲';
+      upBtn.title = 'Subir';
+      upBtn.disabled = indexInList === 0;
+      upBtn.onclick = () => moveItem(item.id, -1, categoryFilter);
+
+      const downBtn = document.createElement('button');
+      downBtn.className = 'icon-btn';
+      downBtn.innerHTML = '▼';
+      downBtn.title = 'Bajar';
+      downBtn.disabled = indexInList === totalInList - 1;
+      downBtn.onclick = () => moveItem(item.id, 1, categoryFilter);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'icon-btn btn-delete';
+      delBtn.innerHTML = '✕';
+      delBtn.title = 'Eliminar';
+      delBtn.onclick = () => deleteItem(item.id);
+
+      actions.append(upBtn, downBtn, delBtn);
+      li.append(checkbox, span, actions);
+      return li;
+    }
+
+    function render() {
+      listContainer.innerHTML = '';
+
+      if (items.length === 0) {
+        listContainer.innerHTML = '<div class="empty-state">Tu lista está vacía. ¡Agregá el primer producto arriba!</div>';
+      } else if (groupByCategory) {
+        CATEGORIES.forEach(cat => {
+          const catItems = items.filter(i => i.category === cat);
+          if (catItems.length === 0) return;
+
+          const groupDiv = document.createElement('div');
+          groupDiv.className = 'category-group';
+
+          const header = document.createElement('div');
+          header.className = 'category-header';
+          header.innerHTML = `
+            <span class="category-title">${cat}</span>
+            <span class="category-count">${catItems.filter(i => !i.checked).length}/${catItems.length}</span>
+          `;
+
+          const ul = document.createElement('ul');
+          ul.className = 'item-list';
+
+          catItems.forEach((item, idx) => {
+            ul.appendChild(createItemElement(item, idx, catItems.length, cat));
+          });
+
+          groupDiv.append(header, ul);
+          listContainer.appendChild(groupDiv);
+        });
+      } else {
+        const ul = document.createElement('ul');
+        ul.className = 'item-list';
+        items.forEach((item, idx) => {
+          ul.appendChild(createItemElement(item, idx, items.length, null));
+        });
+        listContainer.appendChild(ul);
+      }
+
+      const pending = items.filter(i => !i.checked).length;
+      statsText.textContent = `${pending} pendientes de ${items.length}`;
+      clearCheckedBtn.style.display = items.some(i => i.checked) ? 'inline-block' : 'none';
+    }
+
+    // Eventos
+    addBtn.addEventListener('click', addItem);
+    itemInput.addEventListener('keypress', e => {
+      if (e.key === 'Enter') addItem();
+    });
+
+    clearCheckedBtn.addEventListener('click', () => {
+      items = items.filter(i => !i.checked);
+      save();
+      render();
+    });
+
+    toggleSortBtn.addEventListener('click', () => {
+      groupByCategory = !groupByCategory;
+      toggleSortBtn.textContent = groupByCategory ? 'Agrupado' : 'Lista libre';
+      render();
+    });
+
+    // Inicializar
+    render();
+  </script>
+</body>
+</html>
