@@ -482,7 +482,7 @@
       const blocks = categories.map(cat => {
         const pending = items.filter(i => i.category === cat && !i.checked);
         if (!pending.length) return '';
-        return '*' + cat + '*\n' + pending.map(i => '- ' + i.name + (i.qty > 1 ? ' x' + i.qty : '')).join('\n');
+        return '*' + cat + '*\n' + pending.map(i => '- ' + i.name + ' x' + i.qty).join('\n');
       }).filter(Boolean);
       return blocks.length ? '🛒 Lista de compras\n\n' + blocks.join('\n\n') : '';
     }
