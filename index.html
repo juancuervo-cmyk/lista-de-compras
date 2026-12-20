@@ -297,6 +297,16 @@
     .group-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
     .groups-panel .input-row { margin: 12px 0 0; }
     #groupInput { flex: 1; min-width: 0; }
+    .category-header { cursor: pointer; user-select: none; padding: 8px 4px; }
+    .item-list[hidden] { display: none; }
+    .undo-bar {
+      position: fixed; left: 12px; right: 12px; bottom: 60px; max-width: 576px; margin: 0 auto;
+      background: var(--text); color: white; border-radius: 12px; padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 200;
+    }
+    .undo-bar[hidden] { display: none; }
+    .undo-bar button { background: none; border: none; color: #93c5fd; font-weight: 700; font-size: 1rem; padding: 6px; cursor: pointer; }
+    .btn-share { background: none; border: none; color: var(--primary); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -337,9 +347,15 @@
     <div id="listContainer"></div>
   </div>
 
+  <div class="undo-bar" id="undoBar" role="status" hidden>
+    <span id="undoText"></span>
+    <button type="button" id="undoBtn">Deshacer</button>
+  </div>
+
   <!-- Barra inferior -->
   <div class="stats-bar">
     <span id="statsText">0 productos</span>
+    <button class="btn-share" id="shareBtn">Compartir</button>
     <button class="btn-clear-checked" id="clearCheckedBtn">Borrar tachados</button>
   </div>
 
@@ -364,6 +380,14 @@
 
     let groupByCategory = true;
     let newQty = 1;
+    const CLOSED_KEY = 'mi_lista_cerrados_v1';
+    let closed = JSON.parse(localStorage.getItem(CLOSED_KEY)) || [];
+
+    function setClosed(cat, value) {
+      closed = closed.filter(c => c !== cat);
+      if (value) closed.push(cat);
+      localStorage.setItem(CLOSED_KEY, JSON.stringify(closed));
+    }
 
     const itemInput = document.getElementById('itemInput');
     const categorySelect = document.getElementById('categorySelect');
@@ -382,14 +406,24 @@
       const name = itemInput.value.trim();
       if (!name) return;
 
-      items.push({
-        id: Date.now(),
-        name,
-        category: categorySelect.value,
-        qty: newQty,
-        checked: false
-      });
+      // Si ya está en el grupo (sin distinguir mayúsculas ni espacios de más), se suma
+      const key = text => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
+      const same = items.find(i => i.category === categorySelect.value && key(i.name) === key(name));
+      if (same) {
+        // Si estaba tachado ya se compró: vuelve a pendiente con la cantidad nueva
+        same.qty = same.checked ? newQty : same.qty + newQty;
+        same.checked = false;
+      } else {
+        items.push({
+          id: Date.now(),
+          name,
+          category: categorySelect.value,
+          qty: newQty,
+          checked: false
+        });
+      }
 
+      setClosed(categorySelect.value, false);
       itemInput.value = '';
       newQty = 1;
       renderNewQty();
@@ -407,10 +441,64 @@
       }
     }
 
-    function deleteItem(id) {
-      items = items.filter(i => i.id !== id);
+    let removed = [];
+    let undoTimer;
+
+    // Borra y guarda lo borrado, con su posición, para poder deshacer
+    function removeItems(shouldRemove) {
+      removed = items.map((item, index) => ({ item, index })).filter(r => shouldRemove(r.item));
+      if (!removed.length) return;
+      items = items.filter(i => !shouldRemove(i));
       save();
       render();
+      document.getElementById('undoText').textContent =
+        removed.length === 1 ? 'Borraste "' + removed[0].item.name + '"' : 'Borraste ' + removed.length + ' productos';
+      document.getElementById('undoBar').hidden = false;
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(hideUndo, 6000);
+    }
+
+    function hideUndo() {
+      removed = [];
+      document.getElementById('undoBar').hidden = true;
+    }
+
+    function undoRemove() {
+      removed.forEach(r => {
+        // El grupo pudo quitarse mientras tanto
+        if (!categories.includes(r.item.category)) categories.push(r.item.category);
+        items.splice(r.index, 0, r.item);
+      });
+      hideUndo();
+      save();
+      render();
+    }
+
+    function deleteItem(id) {
+      removeItems(i => i.id === id);
+    }
+
+    function listAsText() {
+      const blocks = categories.map(cat => {
+        const pending = items.filter(i => i.category === cat && !i.checked);
+        if (!pending.length) return '';
+        return '*' + cat + '*\n' + pending.map(i => '- ' + i.name + (i.qty > 1 ? ' x' + i.qty : '')).join('\n');
+      }).filter(Boolean);
+      return blocks.length ? '🛒 Lista de compras\n\n' + blocks.join('\n\n') : '';
+    }
+
+    async function shareList() {
+      const text = listAsText();
+      if (!text) return alert('No hay productos pendientes para compartir.');
+      if (navigator.share) {
+        try {
+          await navigator.share({ text });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return; // se cerró el menú
+        }
+      }
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
     }
 
     function createButton(text, title, className, onClick) {
@@ -578,10 +666,20 @@
           header.className = 'category-header';
           const title = document.createElement('span');
           title.className = 'category-title';
-          title.textContent = cat;
+          const isClosed = closed.includes(cat);
+          const missing = catItems.filter(i => !i.checked).length;
+          title.textContent = (isClosed ? '▶ ' : '▼ ') + cat;
+          header.setAttribute('role', 'button');
+          header.setAttribute('aria-expanded', String(!isClosed));
+          header.onclick = () => {
+            setClosed(cat, !isClosed);
+            render();
+          };
           const count = document.createElement('span');
           count.className = 'category-count';
-          count.textContent = `${catItems.filter(i => !i.checked).length}/${catItems.length}`;
+          count.textContent = !isClosed ? `${missing}/${catItems.length}`
+            : missing === 0 ? '✓ completo'
+            : missing === 1 ? 'falta 1' : `faltan ${missing}`;
           header.append(title, count);
 
           const ul = document.createElement('ul');
@@ -589,6 +687,7 @@
 
           catItems.forEach(item => ul.appendChild(createItemElement(item)));
 
+          ul.hidden = isClosed;
           groupDiv.append(header, ul);
           listContainer.appendChild(groupDiv);
         });
@@ -611,10 +710,10 @@
     });
 
     clearCheckedBtn.addEventListener('click', () => {
-      items = items.filter(i => !i.checked);
-      save();
-      render();
+      removeItems(i => i.checked);
     });
+    document.getElementById('undoBtn').addEventListener('click', undoRemove);
+    document.getElementById('shareBtn').addEventListener('click', shareList);
 
     toggleSortBtn.addEventListener('click', () => {
       groupByCategory = !groupByCategory;
