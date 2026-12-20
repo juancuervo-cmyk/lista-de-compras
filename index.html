@@ -116,6 +116,7 @@
 
     #categorySelect {
       flex: 1;
+      min-width: 0;
     }
 
     .btn-add {
@@ -312,14 +313,14 @@
     <!-- Formulario -->
     <div class="add-card">
       <div class="input-row">
-        <input type="text" id="itemInput" placeholder="Ej: Leche, manzanas, arroz..." autocomplete="off" />
+        <select id="categorySelect"></select>
       </div>
       <div class="qty-row">
         <span>Cantidad</span>
         <div id="newQty"></div>
       </div>
       <div class="controls-row">
-        <select id="categorySelect"></select>
+        <input type="text" id="itemInput" placeholder="Ej: Leche, manzanas, arroz..." autocomplete="off" />
         <button class="btn-add" id="addBtn">Agregar</button>
       </div>
     </div>
