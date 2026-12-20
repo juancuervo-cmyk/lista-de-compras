@@ -273,6 +273,29 @@
       font-size: 0.88rem;
       cursor: pointer;
     }
+
+    .drag-handle {
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      font-size: 1.3rem;
+      color: var(--muted);
+      padding: 6px 4px;
+      flex-shrink: 0;
+    }
+    .item-card.dragging {
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+      transform: scale(1.02);
+      outline: 2px solid var(--primary);
+    }
+    .item-name { min-width: 0; }
+    .stepper { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .stepper .qty { min-width: 22px; text-align: center; font-weight: 700; }
+    .qty-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: var(--muted); }
+    .groups-panel { margin-bottom: 18px; }
+    .group-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .groups-panel .input-row { margin: 12px 0 0; }
+    #groupInput { flex: 1; min-width: 0; }
   </style>
 </head>
 <body>
@@ -280,6 +303,7 @@
   <header>
     <h1>🛒 Lista de Compras</h1>
     <div class="header-actions">
+      <button class="btn-ghost" id="groupsBtn">Grupos</button>
       <button class="btn-ghost" id="toggleSortBtn" title="Cambiar orden de categorías">Agrupado</button>
     </div>
   </header>
@@ -290,17 +314,21 @@
       <div class="input-row">
         <input type="text" id="itemInput" placeholder="Ej: Leche, manzanas, arroz..." autocomplete="off" />
       </div>
+      <div class="qty-row">
+        <span>Cantidad</span>
+        <div id="newQty"></div>
+      </div>
       <div class="controls-row">
-        <select id="categorySelect">
-          <option value="Lácteos">🥛 Lácteos</option>
-          <option value="Almacén">🥫 Almacén</option>
-          <option value="Verdulería">🥦 Verdulería</option>
-          <option value="Carnicería">🥩 Carnicería</option>
-          <option value="Panadería">🍞 Panadería</option>
-          <option value="Limpieza">🧼 Limpieza</option>
-          <option value="Otros">📦 Otros</option>
-        </select>
+        <select id="categorySelect"></select>
         <button class="btn-add" id="addBtn">Agregar</button>
+      </div>
+    </div>
+
+    <div class="add-card groups-panel" id="groupsPanel" hidden>
+      <div id="groupsList"></div>
+      <div class="input-row">
+        <input type="text" id="groupInput" placeholder="Nuevo grupo" autocomplete="off" maxlength="30" />
+        <button class="btn-add" id="addGroupBtn">Sumar</button>
       </div>
     </div>
 
@@ -316,7 +344,8 @@
 
   <script>
     const STORAGE_KEY = 'mi_lista_compras_v1';
-    const CATEGORIES = ['Lácteos', 'Almacén', 'Verdulería', 'Carnicería', 'Panadería', 'Limpieza', 'Otros'];
+    const GROUPS_KEY = 'mi_lista_grupos_v1';
+    const EMOJIS = { 'Lácteos': '🥛', 'Almacén': '🥫', 'Verdulería': '🥦', 'Carnicería': '🥩', 'Panadería': '🍞', 'Limpieza': '🧼', 'Otros': '📦' };
 
     let items = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
       { id: 1, name: 'Leche entera', category: 'Lácteos', checked: false },
@@ -325,7 +354,15 @@
       { id: 4, name: 'Tomates', category: 'Verdulería', checked: true }
     ];
 
+    let categories = JSON.parse(localStorage.getItem(GROUPS_KEY)) || Object.keys(EMOJIS);
+    // Las listas guardadas antes no tenían cantidad
+    items.forEach(i => {
+      i.qty = i.qty || 1;
+      if (!categories.includes(i.category)) categories.push(i.category);
+    });
+
     let groupByCategory = true;
+    let newQty = 1;
 
     const itemInput = document.getElementById('itemInput');
     const categorySelect = document.getElementById('categorySelect');
@@ -337,6 +374,7 @@
 
     function save() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(GROUPS_KEY, JSON.stringify(categories));
     }
 
     function addItem() {
@@ -347,10 +385,13 @@
         id: Date.now(),
         name,
         category: categorySelect.value,
+        qty: newQty,
         checked: false
       });
 
       itemInput.value = '';
+      newQty = 1;
+      renderNewQty();
       itemInput.focus();
       save();
       render();
@@ -371,35 +412,134 @@
       render();
     }
 
-    function moveItem(id, direction, categoryFilter = null) {
-      // Si está agrupado por categoría, movemos el ítem respecto al ítem anterior/siguiente de la misma categoría
-      if (categoryFilter) {
-        const groupIndices = items
-          .map((item, idx) => (item.category === categoryFilter ? idx : -1))
-          .filter(idx => idx !== -1);
+    function createButton(text, title, className, onClick) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = className;
+      btn.textContent = text;
+      btn.title = title;
+      btn.setAttribute('aria-label', title);
+      btn.onclick = onClick;
+      return btn;
+    }
 
-        const currentGlobalIdx = items.findIndex(i => i.id === id);
-        const posInGroup = groupIndices.indexOf(currentGlobalIdx);
-        const targetPosInGroup = posInGroup + direction;
+    function createStepper(qty, onChange) {
+      const box = document.createElement('div');
+      box.className = 'stepper';
+      const minus = createButton('−', 'Restar uno', 'icon-btn', () => onChange(qty - 1));
+      minus.disabled = qty <= 1;
+      const value = document.createElement('span');
+      value.className = 'qty';
+      value.textContent = qty;
+      const plus = createButton('+', 'Sumar uno', 'icon-btn', () => onChange(qty + 1));
+      box.append(minus, value, plus);
+      return box;
+    }
 
-        if (targetPosInGroup < 0 || targetPosInGroup >= groupIndices.length) return;
+    function renderNewQty() {
+      document.getElementById('newQty').replaceChildren(createStepper(newQty, q => {
+        newQty = q;
+        renderNewQty();
+      }));
+    }
 
-        const targetGlobalIdx = groupIndices[targetPosInGroup];
-        [items[currentGlobalIdx], items[targetGlobalIdx]] = [items[targetGlobalIdx], items[currentGlobalIdx]];
-      } else {
-        const idx = items.findIndex(i => i.id === id);
-        const targetIdx = idx + direction;
-        if (targetIdx < 0 || targetIdx >= items.length) return;
-        [items[idx], items[targetIdx]] = [items[targetIdx], items[idx]];
-      }
-
+    function setQty(id, qty) {
+      items.find(i => i.id === id).qty = qty;
       save();
       render();
     }
 
-    function createItemElement(item, indexInList, totalInList, categoryFilter) {
+    // Reubica los productos según el orden en pantalla, sin mover los de otros grupos
+    function applyOrder(ids) {
+      const slots = items.map((item, idx) => (ids.includes(item.id) ? idx : -1)).filter(idx => idx !== -1);
+      const ordered = ids.map(id => items.find(i => i.id === id));
+      slots.forEach((slot, n) => { items[slot] = ordered[n]; });
+      save();
+      render();
+    }
+
+    function startDrag(e, li) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const ul = li.parentElement;
+      li.classList.add('dragging');
+
+      function move(ev) {
+        if (ev.pointerId !== e.pointerId) return;
+        const next = [...ul.children].find(other => {
+          if (other === li) return false;
+          const r = other.getBoundingClientRect();
+          return ev.clientY < r.top + r.height / 2;
+        });
+        if (next !== li.nextElementSibling) ul.insertBefore(li, next || null);
+        if (ev.clientY < 90) window.scrollBy(0, -12);
+        else if (ev.clientY > window.innerHeight - 90) window.scrollBy(0, 12);
+      }
+
+      function stop(ev) {
+        if (ev.pointerId !== e.pointerId) return;
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', stop);
+        window.removeEventListener('pointercancel', stop);
+        applyOrder([...ul.children].map(el => Number(el.dataset.id)));
+      }
+
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', stop);
+      window.addEventListener('pointercancel', stop);
+    }
+
+    function renderGroups() {
+      const selected = categorySelect.value;
+      categorySelect.replaceChildren(...categories.map(cat => new Option((EMOJIS[cat] || '📌') + ' ' + cat, cat)));
+      if (categories.includes(selected)) categorySelect.value = selected;
+
+      document.getElementById('groupsList').replaceChildren(...categories.map(cat => {
+        const row = document.createElement('div');
+        row.className = 'group-row';
+        const name = document.createElement('span');
+        name.textContent = (EMOJIS[cat] || '📌') + ' ' + cat;
+        const del = createButton('✕', 'Quitar grupo ' + cat, 'icon-btn btn-delete', () => deleteGroup(cat));
+        del.disabled = categories.length === 1;
+        row.append(name, del);
+        return row;
+      }));
+    }
+
+    function addGroup() {
+      const input = document.getElementById('groupInput');
+      const name = input.value.trim();
+      if (!name) return;
+      const existing = categories.find(c => c.toLowerCase() === name.toLowerCase());
+      if (!existing) categories.push(name);
+      input.value = '';
+      save();
+      render();
+      categorySelect.value = existing || name;
+    }
+
+    function deleteGroup(cat) {
+      const rest = categories.filter(c => c !== cat);
+      const target = rest.includes('Otros') ? 'Otros' : rest[0];
+      const count = items.filter(i => i.category === cat).length;
+      const extra = count ? ' Sus productos (' + count + ') pasan a "' + target + '".' : '';
+      if (!confirm('¿Quitar el grupo "' + cat + '"?' + extra)) return;
+      items.forEach(i => { if (i.category === cat) i.category = target; });
+      categories = rest;
+      save();
+      render();
+    }
+
+    function createItemElement(item) {
       const li = document.createElement('li');
       li.className = `item-card ${item.checked ? 'checked' : ''}`;
+      li.dataset.id = item.id;
+
+      const handle = document.createElement('span');
+      handle.className = 'drag-handle';
+      handle.textContent = '≡';
+      handle.title = 'Arrastrar para ordenar';
+      handle.onpointerdown = e => startDrag(e, li);
 
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
@@ -412,41 +552,21 @@
       span.textContent = groupByCategory ? item.name : `${item.name} (${item.category})`;
       span.onclick = () => toggleItem(item.id);
 
-      const actions = document.createElement('div');
-      actions.className = 'item-actions';
+      const stepper = createStepper(item.qty, q => setQty(item.id, q));
+      const delBtn = createButton('✕', 'Eliminar', 'icon-btn btn-delete', () => deleteItem(item.id));
 
-      const upBtn = document.createElement('button');
-      upBtn.className = 'icon-btn';
-      upBtn.innerHTML = '▲';
-      upBtn.title = 'Subir';
-      upBtn.disabled = indexInList === 0;
-      upBtn.onclick = () => moveItem(item.id, -1, categoryFilter);
-
-      const downBtn = document.createElement('button');
-      downBtn.className = 'icon-btn';
-      downBtn.innerHTML = '▼';
-      downBtn.title = 'Bajar';
-      downBtn.disabled = indexInList === totalInList - 1;
-      downBtn.onclick = () => moveItem(item.id, 1, categoryFilter);
-
-      const delBtn = document.createElement('button');
-      delBtn.className = 'icon-btn btn-delete';
-      delBtn.innerHTML = '✕';
-      delBtn.title = 'Eliminar';
-      delBtn.onclick = () => deleteItem(item.id);
-
-      actions.append(upBtn, downBtn, delBtn);
-      li.append(checkbox, span, actions);
+      li.append(handle, checkbox, span, stepper, delBtn);
       return li;
     }
 
     function render() {
+      renderGroups();
       listContainer.innerHTML = '';
 
       if (items.length === 0) {
         listContainer.innerHTML = '<div class="empty-state">Tu lista está vacía. ¡Agregá el primer producto arriba!</div>';
       } else if (groupByCategory) {
-        CATEGORIES.forEach(cat => {
+        categories.forEach(cat => {
           const catItems = items.filter(i => i.category === cat);
           if (catItems.length === 0) return;
 
@@ -455,17 +575,18 @@
 
           const header = document.createElement('div');
           header.className = 'category-header';
-          header.innerHTML = `
-            <span class="category-title">${cat}</span>
-            <span class="category-count">${catItems.filter(i => !i.checked).length}/${catItems.length}</span>
-          `;
+          const title = document.createElement('span');
+          title.className = 'category-title';
+          title.textContent = cat;
+          const count = document.createElement('span');
+          count.className = 'category-count';
+          count.textContent = `${catItems.filter(i => !i.checked).length}/${catItems.length}`;
+          header.append(title, count);
 
           const ul = document.createElement('ul');
           ul.className = 'item-list';
 
-          catItems.forEach((item, idx) => {
-            ul.appendChild(createItemElement(item, idx, catItems.length, cat));
-          });
+          catItems.forEach(item => ul.appendChild(createItemElement(item)));
 
           groupDiv.append(header, ul);
           listContainer.appendChild(groupDiv);
@@ -473,9 +594,7 @@
       } else {
         const ul = document.createElement('ul');
         ul.className = 'item-list';
-        items.forEach((item, idx) => {
-          ul.appendChild(createItemElement(item, idx, items.length, null));
-        });
+        items.forEach(item => ul.appendChild(createItemElement(item)));
         listContainer.appendChild(ul);
       }
 
@@ -504,7 +623,17 @@
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
+    document.getElementById('groupsBtn').addEventListener('click', () => {
+      const panel = document.getElementById('groupsPanel');
+      panel.hidden = !panel.hidden;
+    });
+    document.getElementById('addGroupBtn').addEventListener('click', addGroup);
+    document.getElementById('groupInput').addEventListener('keypress', e => {
+      if (e.key === 'Enter') addGroup();
+    });
+
     // Inicializar
+    renderNewQty();
     render();
   </script>
 </body>
