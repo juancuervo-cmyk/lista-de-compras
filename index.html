@@ -10,348 +10,194 @@
   <link rel="icon" href="icon-192.png" />
   <style>
     :root {
-      --bg: #f3f4f6;
+      --bg: #eef2fb;
       --card: #ffffff;
+      --soft: #f4f6fc;
       --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --danger: #ef4444;
-      --success: #10b981;
+      --primary-dark: #1e3fae;
+      --link: #2563eb;
+      --text: #172033;
+      --muted: #667089;
+      --border: #e4e8f3;
+      --danger: #e5484d;
+      --danger-soft: #fdecec;
+      --success: #12a37a;
+      --success-soft: #dff5ec;
+      --shadow: 0 1px 2px rgba(23, 32, 51, 0.05), 0 6px 20px rgba(23, 32, 51, 0.06);
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1420; --card: #1a2132; --soft: #232b3f; --link: #8fb4ff; --text: #e8ecf6;
+        --muted: #98a2bc; --border: #2c354c; --danger: #ff7a7e; --danger-soft: #3a2029;
+        --success-soft: #16362f; --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+      }
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
 
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg);
+      background: var(--bg);
       color: var(--text);
-      padding-bottom: 80px;
+      padding-bottom: 96px;
     }
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; color: inherit; }
+    button:disabled { opacity: 0.3; cursor: default; }
 
     header {
-      background-color: var(--primary);
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: white;
-      padding: 16px 20px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      padding: 18px 16px 52px;
+      border-radius: 0 0 26px 26px;
     }
-
-    header h1 {
-      margin: 0;
-      font-size: 1.25rem;
-      font-weight: 700;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 8px;
-    }
-
+    .header-inner { max-width: 568px; margin: 0 auto; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    header h1 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.3px; }
+    .header-actions { display: flex; gap: 6px; }
     .btn-ghost {
-      background: rgba(255, 255, 255, 0.18);
-      color: white;
-      border: none;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      cursor: pointer;
+      background: rgba(255, 255, 255, 0.16); color: white; border: none;
+      padding: 8px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
     }
+    #statsText { display: block; margin: 14px 0 6px; font-size: 0.88rem; opacity: 0.9; }
+    .progress { height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+    .progress div { height: 100%; width: 0; background: #6ee7b7; border-radius: 99px; transition: width 0.3s; }
 
-    .container {
-      max-width: 600px;
-      margin: 0 auto;
-      padding: 16px;
-    }
+    .container { max-width: 600px; margin: -34px auto 0; padding: 0 14px; }
+    .panel { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); padding: 14px; margin-bottom: 18px; }
 
-    /* Formulario para agregar */
-    .add-card {
-      background: var(--card);
-      padding: 14px;
-      border-radius: 14px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-      margin-bottom: 18px;
-    }
-
-    .input-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
+    .input-row { display: flex; gap: 8px; }
     input[type="text"], select {
-      font-size: 1rem;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: #f9fafb;
-      color: var(--text);
-      outline: none;
+      font-size: 1rem; padding: 12px 14px; border: 1.5px solid transparent; border-radius: 12px;
+      background: var(--soft); color: var(--text); outline: none; min-width: 0;
     }
-
-    input[type="text"]:focus, select:focus {
-      border-color: var(--primary);
-      background: white;
-    }
-
-    #itemInput {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .controls-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    #categorySelect {
-      flex: 1;
-      min-width: 0;
-    }
+    input[type="text"]:focus, select:focus { border-color: var(--primary); }
+    #itemInput, #groupInput { flex: 1; }
+    #categorySelect { width: 100%; margin-top: 10px; }
+    .qty-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
 
     .btn-add {
-      background: var(--primary);
-      color: white;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 10px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
+      background: var(--primary); color: white; border: none; padding: 12px 18px;
+      border-radius: 12px; font-size: 1rem; font-weight: 700;
     }
+    .btn-add:active { transform: scale(0.97); }
 
-    .btn-add:active {
-      background: var(--primary-hover);
-      transform: scale(0.98);
-    }
+    .group-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .group-row span { flex: 1; min-width: 0; word-break: break-word; }
+    .groups-panel .input-row { margin-top: 12px; }
 
-    /* Categorías */
-    .category-group {
-      margin-bottom: 18px;
-    }
+    .category-group, .flat-list { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
+    .category-header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; user-select: none; }
+    .category-icon { width: 36px; height: 36px; border-radius: 12px; background: var(--soft); display: grid; place-items: center; font-size: 1.15rem; flex-shrink: 0; }
+    .category-title { flex: 1; min-width: 0; font-size: 1rem; font-weight: 700; word-break: break-word; }
+    .category-count { font-size: 0.76rem; font-weight: 700; color: var(--muted); background: var(--soft); padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+    .category-count.complete { color: var(--success); background: var(--success-soft); }
+    .chevron { width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); flex-shrink: 0; }
+    .category-header[aria-expanded="false"] .chevron { transform: rotate(-45deg); }
 
-    .category-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-      padding: 0 4px;
-    }
-
-    .category-title {
-      font-size: 0.9rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--muted);
-    }
-
-    .category-count {
-      font-size: 0.8rem;
-      color: var(--muted);
-      background: #e5e7eb;
-      padding: 2px 8px;
-      border-radius: 12px;
-    }
-
-    /* Lista de productos */
-    .item-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .item-card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-      transition: opacity 0.2s, transform 0.15s;
-    }
-
-    .item-card.checked {
-      opacity: 0.55;
-      background: #f9fafb;
-    }
-
-    .item-card.checked .item-name {
-      text-decoration: line-through;
-      color: var(--muted);
-    }
-
+    .item-list { list-style: none; margin: 0; padding: 0; }
+    .item-card { display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 6px; border-top: 1px solid var(--border); background: var(--card); }
+    .flat-list .item-card:first-child { border-top: none; }
+    .item-card.dragging { position: relative; z-index: 5; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25); outline: 2px solid var(--primary); border-radius: 12px; }
+    .drag-handle { touch-action: none; user-select: none; cursor: grab; font-size: 1.2rem; color: var(--muted); opacity: 0.55; padding: 8px 4px; flex-shrink: 0; }
     .item-checkbox {
-      width: 22px;
-      height: 22px;
-      accent-color: var(--success);
-      cursor: pointer;
-      flex-shrink: 0;
+      appearance: none; -webkit-appearance: none; width: 24px; height: 24px; margin: 0; flex-shrink: 0;
+      border: 2px solid var(--muted); border-radius: 50%; display: grid; place-content: center; cursor: pointer;
     }
-
-    .item-name {
-      flex: 1;
-      font-size: 1.02rem;
-      word-break: break-word;
-      cursor: pointer;
-    }
-
-    .item-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
+    .item-checkbox:checked { background: var(--success); border-color: var(--success); }
+    .item-checkbox:checked::after { content: "✓"; color: white; font-weight: 800; font-size: 0.9rem; }
+    .item-name { flex: 1; min-width: 0; font-size: 1.02rem; word-break: break-word; cursor: pointer; }
+    .item-group { display: block; font-size: 0.76rem; color: var(--muted); }
+    .item-card.checked .item-name { text-decoration: line-through; color: var(--muted); }
+    .item-card.checked .stepper { opacity: 0.45; }
 
     .icon-btn {
-      background: #f3f4f6;
-      border: none;
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text);
+      background: var(--soft); border: none; width: 32px; height: 32px; border-radius: 10px;
+      font-size: 1rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-
-    .icon-btn:active {
-      background: #e5e7eb;
-    }
-
-    .icon-btn:disabled {
-      opacity: 0.25;
-      cursor: default;
-    }
-
-    .btn-delete {
-      color: var(--danger);
-      background: #fef2f2;
-    }
-
-    .empty-state {
-      text-align: center;
-      color: var(--muted);
-      padding: 40px 20px;
-      font-size: 0.98rem;
-    }
-
-    .stats-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--card);
-      border-top: 1px solid var(--border);
-      padding: 12px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-
-    .btn-clear-checked {
-      background: none;
-      border: none;
-      color: var(--danger);
-      font-weight: 600;
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
-
-    .drag-handle {
-      touch-action: none;
-      user-select: none;
-      cursor: grab;
-      font-size: 1.3rem;
-      color: var(--muted);
-      padding: 6px 4px;
-      flex-shrink: 0;
-    }
-    .item-card.dragging {
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
-      transform: scale(1.02);
-      outline: 2px solid var(--primary);
-    }
-    .item-name { min-width: 0; }
+    .btn-edit { background: none; width: 28px; color: var(--muted); font-size: 1.3rem; }
+    .btn-delete { color: var(--danger); background: var(--danger-soft); }
     .stepper { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    .stepper .qty { min-width: 22px; text-align: center; font-weight: 700; }
-    .qty-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: var(--muted); }
-    .groups-panel { margin-bottom: 18px; }
-    .group-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
-    .groups-panel .input-row { margin: 12px 0 0; }
-    #groupInput { flex: 1; min-width: 0; }
-    .category-header { cursor: pointer; user-select: none; padding: 8px 4px; }
-    .item-list[hidden] { display: none; }
+    .stepper .qty {
+      min-width: 26px; background: none; border: none; border-bottom: 1px dashed var(--muted);
+      padding: 4px 2px; font-size: 0.95rem; font-weight: 700; white-space: nowrap;
+    }
+
+    .unit-toggle { display: inline-flex; background: var(--soft); border-radius: 12px; padding: 3px; }
+    .unit-toggle button { border: none; background: none; border-radius: 9px; padding: 7px 12px; font-size: 0.85rem; color: var(--muted); }
+    .unit-toggle button.active { background: var(--primary); color: white; font-weight: 600; }
+
+    .done-bar { display: flex; justify-content: flex-end; margin: -6px 0 6px; }
+    .done-bar button, .done-link { background: none; border: none; color: var(--link); font-weight: 600; font-size: 0.86rem; padding: 8px 6px; }
+    .done-link { display: block; width: 100%; padding: 11px; border-top: 1px solid var(--border); }
+    .empty-state { text-align: center; color: var(--muted); padding: 40px 20px; }
+    .empty-state b { display: block; font-size: 2.6rem; margin-bottom: 8px; }
+
+    .bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border);
+      padding: 10px 16px; display: flex; justify-content: center; gap: 10px;
+    }
+    .bottom-bar button { flex: 1; max-width: 280px; border: none; border-radius: 12px; padding: 12px; font-weight: 700; font-size: 0.92rem; }
+    .btn-share { background: var(--primary); color: white !important; }
+    .btn-clear-checked { background: var(--danger-soft); color: var(--danger) !important; }
+
     .undo-bar {
-      position: fixed; left: 12px; right: 12px; bottom: 60px; max-width: 576px; margin: 0 auto;
-      background: var(--text); color: white; border-radius: 12px; padding: 10px 14px;
+      position: fixed; left: 12px; right: 12px; bottom: 76px; max-width: 576px; margin: 0 auto;
+      background: #172033; color: white; border: 1px solid #3a4564; border-radius: 14px; padding: 10px 14px;
       display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 200;
     }
-    .undo-bar[hidden] { display: none; }
-    .undo-bar button { background: none; border: none; color: #93c5fd; font-weight: 700; font-size: 1rem; padding: 6px; cursor: pointer; }
-    .stepper .qty {
-      background: none; border: none; border-bottom: 1px dashed var(--muted); padding: 4px 2px;
-      font: inherit; font-weight: 700; color: var(--text); white-space: nowrap; cursor: pointer;
-    }
-    .unit-toggle { display: inline-flex; background: #f3f4f6; border-radius: 10px; padding: 3px; }
-    .unit-toggle button { border: none; background: none; border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
-    .unit-toggle button.active { background: var(--primary); color: white; font-weight: 600; }
-    .done-bar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
-    .done-bar button, .done-link { background: none; border: none; color: var(--primary); font-weight: 600; font-size: 0.88rem; padding: 8px 4px; cursor: pointer; }
-    dialog { border: none; border-radius: 16px; padding: 18px; width: min(340px, 92vw); color: var(--text); }
-    dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
-    dialog h2 { margin: 0 0 12px; font-size: 1.1rem; word-break: break-word; }
+    .undo-bar button { background: none; border: none; color: #93c5fd; font-weight: 700; font-size: 1rem; padding: 6px; }
+
+    dialog { border: none; border-radius: 20px; padding: 18px; width: min(350px, 92vw); background: var(--card); color: var(--text); }
+    dialog::backdrop { background: rgba(8, 12, 24, 0.55); }
+    dialog h2 { margin: 0 0 12px; font-size: 1.15rem; word-break: break-word; outline: none; }
+    dialog label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
+    dialog .field { width: 100%; }
     .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
-    .chips button { border: 1px solid var(--border); background: #f9fafb; color: var(--text); border-radius: 10px; padding: 12px 0; font-size: 1rem; cursor: pointer; }
-    #qtyInput { flex: 1; min-width: 0; font-size: 1rem; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
-    #qtyCancel { width: 100%; background: none; border: none; color: var(--muted); padding: 8px; cursor: pointer; }
-    .btn-share { background: none; border: none; color: var(--primary); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+    .chips button { border: none; background: var(--soft); border-radius: 12px; padding: 12px 0; font-size: 1rem; }
+    #qtyInput { flex: 1; }
+    .dialog-buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+    .dialog-buttons button, .btn-cancel { width: 100%; border: none; border-radius: 12px; padding: 12px; font-size: 0.95rem; font-weight: 700; }
+    .btn-secondary { background: var(--soft); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger) !important; }
+    .btn-cancel { background: none; color: var(--muted) !important; font-weight: 500 !important; margin-top: 4px; }
+    .error { color: var(--danger); font-size: 0.88rem; margin: 10px 0 0; }
   </style>
 </head>
 <body>
 
   <header>
-    <h1>🛒 Lista de Compras</h1>
-    <div class="header-actions">
-      <button class="btn-ghost" id="groupsBtn">Grupos</button>
-      <button class="btn-ghost" id="toggleSortBtn" title="Cambiar orden de categorías">Agrupado</button>
+    <div class="header-inner">
+      <div class="header-top">
+        <h1>🛒 Mi lista</h1>
+        <div class="header-actions">
+          <button class="btn-ghost" id="groupsBtn">Grupos</button>
+          <button class="btn-ghost" id="toggleSortBtn" title="Cambiar la forma de ver la lista">Agrupado</button>
+        </div>
+      </div>
+      <span id="statsText">0 productos</span>
+      <div class="progress"><div id="progressFill"></div></div>
     </div>
   </header>
 
   <div class="container">
     <!-- Formulario -->
-    <div class="add-card">
+    <div class="panel">
       <div class="input-row">
-        <select id="categorySelect"></select>
+        <input type="text" id="itemInput" placeholder="¿Qué falta? Ej: leche" autocomplete="off" />
+        <button class="btn-add" id="addBtn">Agregar</button>
       </div>
+      <select id="categorySelect" aria-label="Grupo"></select>
       <div class="qty-row">
         <div id="newUnit"></div>
         <div id="newQty"></div>
       </div>
-      <div class="controls-row">
-        <input type="text" id="itemInput" placeholder="Ej: Leche, manzanas, arroz..." autocomplete="off" />
-        <button class="btn-add" id="addBtn">Agregar</button>
-      </div>
     </div>
 
-    <div class="add-card groups-panel" id="groupsPanel" hidden>
+    <div class="panel groups-panel" id="groupsPanel" hidden>
       <div id="groupsList"></div>
       <div class="input-row">
         <input type="text" id="groupInput" placeholder="Nuevo grupo" autocomplete="off" maxlength="30" />
@@ -371,7 +217,36 @@
       <input type="text" id="qtyInput" inputmode="decimal" autocomplete="off" />
       <button type="button" class="btn-add" id="qtyOk">Listo</button>
     </div>
-    <button type="button" id="qtyCancel">Cancelar</button>
+    <button type="button" class="btn-cancel" id="qtyCancel">Cancelar</button>
+  </dialog>
+
+  <!-- Editar un producto o el nombre de un grupo -->
+  <dialog id="editDialog">
+    <h2 id="editTitle" tabindex="-1" autofocus></h2>
+    <label for="editName">Nombre</label>
+    <input type="text" class="field" id="editName" autocomplete="off" />
+    <div id="editGroupBox">
+      <label for="editGroup">Grupo</label>
+      <select class="field" id="editGroup"></select>
+    </div>
+    <p class="error" id="editError" role="alert" hidden></p>
+    <div class="dialog-buttons">
+      <button type="button" class="btn-add" id="editOk">Guardar</button>
+      <button type="button" class="btn-danger" id="editDelete">Eliminar producto</button>
+    </div>
+    <button type="button" class="btn-cancel" id="editCancel">Cancelar</button>
+  </dialog>
+
+  <!-- Aviso: el producto ya está en otro grupo -->
+  <dialog id="dupDialog">
+    <h2 tabindex="-1" autofocus>Ya está en otro grupo</h2>
+    <div id="dupText"></div>
+    <div class="dialog-buttons">
+      <button type="button" class="btn-add" id="dupKeep"></button>
+      <button type="button" class="btn-secondary" id="dupMove"></button>
+      <button type="button" class="btn-secondary" id="dupBoth"></button>
+    </div>
+    <button type="button" class="btn-cancel" id="dupCancel">Cancelar</button>
   </dialog>
 
   <div class="undo-bar" id="undoBar" role="status" hidden>
@@ -380,8 +255,7 @@
   </div>
 
   <!-- Barra inferior -->
-  <div class="stats-bar">
-    <span id="statsText">0 productos</span>
+  <div class="bottom-bar">
     <button class="btn-share" id="shareBtn">Compartir</button>
     <button class="btn-clear-checked" id="clearCheckedBtn">Borrar tachados</button>
   </div>
@@ -405,6 +279,10 @@
       i.unit = i.unit || 'u';
       if (!categories.includes(i.category)) categories.push(i.category);
     });
+
+    const ICONS_KEY = 'mi_lista_iconos_v1';
+    let icons = JSON.parse(localStorage.getItem(ICONS_KEY)) || { ...EMOJIS };
+    const iconOf = cat => icons[cat] || '📌';
 
     let groupByCategory = true;
     let newQty = 1;
@@ -455,32 +333,62 @@
     function save() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
       localStorage.setItem(GROUPS_KEY, JSON.stringify(categories));
+      localStorage.setItem(ICONS_KEY, JSON.stringify(icons));
     }
+
+    // Compara nombres sin distinguir mayúsculas, acentos ni espacios de más (la ñ sí cuenta)
+    const key = text => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es')
+      .normalize('NFD').replace(/\u0301/g, '').normalize('NFC');
+    const findIn = (cat, name, except) =>
+      items.find(i => i !== except && i.category === cat && key(i.name) === key(name));
+
+    const dupDialog = document.getElementById('dupDialog');
 
     function addItem() {
       const name = itemInput.value.trim();
       if (!name) return;
+      const cat = categorySelect.value;
 
-      // Si ya está en el grupo (sin distinguir mayúsculas ni espacios de más), se suma
-      const key = text => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es');
-      const same = items.find(i => i.category === categorySelect.value && key(i.name) === key(name));
+      if (findIn(cat, name)) return saveNewItem(name, cat, findIn(cat, name));
+      const others = items.filter(i => key(i.name) === key(name));
+      if (!others.length) return saveNewItem(name, cat);
+      askDuplicate(name, cat, others);
+    }
+
+    function askDuplicate(name, cat, others) {
+      const other = others[0];
+      document.getElementById('dupText').textContent = others.map(i =>
+        '"' + i.name + '" está en ' + i.category + ' (' + formatQty(i.qty, i.unit) + (i.checked ? ', tachado' : '') + ')').join('. ');
+      const option = (id, text, action) => {
+        const btn = document.getElementById(id);
+        btn.textContent = text;
+        btn.onclick = () => {
+          dupDialog.close();
+          action();
+        };
+      };
+      option('dupKeep', (other.checked ? 'Volver a anotarlo en ' : 'Sumarlo en ') + other.category,
+        () => saveNewItem(name, other.category, other));
+      option('dupMove', 'Mudarlo a ' + cat, () => {
+        other.category = cat;
+        saveNewItem(name, cat, other);
+      });
+      option('dupBoth', 'Cargarlo también en ' + cat, () => saveNewItem(name, cat));
+      dupDialog.showModal();
+    }
+
+    // Si se indica un producto existente, se le suma; si no, se crea uno
+    function saveNewItem(name, cat, same) {
       if (same) {
         // Si estaba tachado (o cambió la medida) vale la cantidad nueva; si no, se suma
         same.qty = same.checked || same.unit !== newUnit ? newQty : same.qty + newQty;
         same.unit = newUnit;
         same.checked = false;
       } else {
-        items.push({
-          id: Date.now(),
-          name,
-          category: categorySelect.value,
-          qty: newQty,
-          unit: newUnit,
-          checked: false
-        });
+        items.push({ id: Date.now(), name, category: cat, qty: newQty, unit: newUnit, checked: false });
       }
 
-      setClosed(categorySelect.value, false);
+      setClosed(cat, false);
       itemInput.value = '';
       newQty = 1;
       newUnit = 'u';
@@ -687,19 +595,97 @@
 
     function renderGroups() {
       const selected = categorySelect.value;
-      categorySelect.replaceChildren(...categories.map(cat => new Option((EMOJIS[cat] || '📌') + ' ' + cat, cat)));
+      categorySelect.replaceChildren(...categories.map(cat => new Option(iconOf(cat) + ' ' + cat, cat)));
       if (categories.includes(selected)) categorySelect.value = selected;
 
       document.getElementById('groupsList').replaceChildren(...categories.map(cat => {
         const row = document.createElement('div');
         row.className = 'group-row';
         const name = document.createElement('span');
-        name.textContent = (EMOJIS[cat] || '📌') + ' ' + cat;
+        name.textContent = iconOf(cat) + ' ' + cat;
+        const edit = createButton('✎', 'Cambiar nombre de ' + cat, 'icon-btn', () => openGroupEditor(cat));
         const del = createButton('✕', 'Quitar grupo ' + cat, 'icon-btn btn-delete', () => deleteGroup(cat));
         del.disabled = categories.length === 1;
-        row.append(name, del);
+        row.append(name, edit, del);
         return row;
       }));
+    }
+
+    const editDialog = document.getElementById('editDialog');
+    const editName = document.getElementById('editName');
+    const editGroup = document.getElementById('editGroup');
+    let editSave;
+
+    function openEditor(title, name, apply) {
+      document.getElementById('editTitle').textContent = title;
+      editName.value = name;
+      editSave = apply;
+      showError('');
+      editDialog.showModal();
+    }
+
+    function showError(text) {
+      const error = document.getElementById('editError');
+      error.textContent = text;
+      error.hidden = !text;
+    }
+
+    function confirmEdit() {
+      const name = editName.value.trim();
+      if (!name) return showError('Escribí un nombre.');
+      const error = editSave(name);
+      if (error) return showError(error);
+      editDialog.close();
+      save();
+      render();
+    }
+
+    // Cambia el nombre de un producto y/o lo muda de grupo
+    function openItemEditor(item) {
+      document.getElementById('editGroupBox').hidden = false;
+      document.getElementById('editDelete').hidden = false;
+      document.getElementById('editDelete').onclick = () => {
+        editDialog.close();
+        deleteItem(item.id);
+      };
+      editName.removeAttribute('maxlength');
+      editGroup.replaceChildren(...categories.map(cat => new Option(iconOf(cat) + ' ' + cat, cat)));
+      editGroup.value = item.category;
+      openEditor('Editar producto', item.name, name => {
+        const cat = editGroup.value;
+        if (findIn(cat, name, item)) return 'Ya hay "' + name + '" en ' + cat + '.';
+        if (cat !== item.category) setClosed(cat, false);
+        item.name = name;
+        item.category = cat;
+      });
+    }
+
+    function openGroupEditor(cat) {
+      document.getElementById('editGroupBox').hidden = true;
+      document.getElementById('editDelete').hidden = true;
+      editName.maxLength = 30;
+      openEditor('Cambiar nombre del grupo', cat, name => {
+        if (categories.some(c => c !== cat && key(c) === key(name))) return 'Ya existe un grupo con ese nombre.';
+        if (name !== cat) renameGroup(cat, name);
+      });
+    }
+
+    function renameGroup(from, to) {
+      const swap = c => (c === from ? to : c);
+      const selected = categorySelect.value;
+      categories = categories.map(swap);
+      // Incluye los recién borrados, por si se deshace
+      items.concat(removed.map(r => r.item)).forEach(i => { i.category = swap(i.category); });
+      if (icons[from]) {
+        icons[to] = icons[from];
+        delete icons[from];
+      }
+      closed = closed.map(swap);
+      done.except = done.except.map(swap);
+      localStorage.setItem(CLOSED_KEY, JSON.stringify(closed));
+      localStorage.setItem(DONE_KEY, JSON.stringify(done));
+      render();
+      categorySelect.value = swap(selected);
     }
 
     function addGroup() {
@@ -745,15 +731,21 @@
 
       const span = document.createElement('span');
       span.className = 'item-name';
-      span.textContent = groupByCategory ? item.name : `${item.name} (${item.category})`;
+      span.textContent = item.name;
+      if (!groupByCategory) {
+        const group = document.createElement('span');
+        group.className = 'item-group';
+        group.textContent = iconOf(item.category) + ' ' + item.category;
+        span.append(group);
+      }
       span.onclick = () => toggleItem(item.id);
 
       const stepper = createStepper(item.qty, item.unit,
         q => setQty(item.id, q, item.unit),
         () => openQtyDialog(item.name, item.qty, item.unit, (q, u) => setQty(item.id, q, u)));
-      const delBtn = createButton('✕', 'Eliminar', 'icon-btn btn-delete', () => deleteItem(item.id));
+      const editBtn = createButton('⋮', 'Editar, mudar o eliminar ' + item.name, 'icon-btn btn-edit', () => openItemEditor(item));
 
-      li.append(handle, checkbox, span, stepper, delBtn);
+      li.append(handle, checkbox, span, stepper, editBtn);
       return li;
     }
 
@@ -783,7 +775,7 @@
       listContainer.innerHTML = '';
 
       if (items.length === 0) {
-        listContainer.innerHTML = '<div class="empty-state">Tu lista está vacía. ¡Agregá el primer producto arriba!</div>';
+        listContainer.innerHTML = '<div class="empty-state"><b>🧺</b>Tu lista está vacía. ¡Agregá el primer producto arriba!</div>';
       }
 
       const checkedCount = items.filter(i => i.checked).length;
@@ -799,11 +791,20 @@
 
           const header = document.createElement('div');
           header.className = 'category-header';
+          const icon = document.createElement('span');
+          icon.className = 'category-icon';
+          icon.textContent = iconOf(cat);
           const title = document.createElement('span');
           title.className = 'category-title';
           const isClosed = closed.includes(cat);
           const missing = catItems.filter(i => !i.checked).length;
-          title.textContent = (isClosed ? '▶ ' : '▼ ') + cat;
+          title.textContent = cat;
+          const chevron = document.createElement('span');
+          chevron.className = 'chevron';
+          header.tabIndex = 0;
+          header.onkeydown = e => {
+            if (e.key === 'Enter') header.click();
+          };
           header.setAttribute('role', 'button');
           header.setAttribute('aria-expanded', String(!isClosed));
           header.onclick = () => {
@@ -811,11 +812,11 @@
             render();
           };
           const count = document.createElement('span');
-          count.className = 'category-count';
+          count.className = 'category-count' + (missing === 0 ? ' complete' : '');
           count.textContent = missing === 0 ? '✓ completo'
             : !isClosed ? `${missing}/${catItems.length}`
             : missing === 1 ? 'falta 1' : `faltan ${missing}`;
-          header.append(title, count);
+          header.append(icon, title, count, chevron);
 
           const ul = document.createElement('ul');
           ul.className = 'item-list';
@@ -836,12 +837,18 @@
         const ul = document.createElement('ul');
         ul.className = 'item-list';
         fillList(ul, items, done.all);
-        listContainer.appendChild(ul);
+        if (ul.children.length) {
+          ul.classList.add('flat-list');
+          listContainer.appendChild(ul);
+        }
       }
 
       const pending = items.filter(i => !i.checked).length;
-      statsText.textContent = `${pending} pendientes de ${items.length}`;
-      clearCheckedBtn.style.display = items.some(i => i.checked) ? 'inline-block' : 'none';
+      statsText.textContent = !items.length ? 'Nada anotado todavía'
+        : !pending ? '¡Compra completa! 🎉'
+        : `${pending === 1 ? 'Falta 1 producto' : `Faltan ${pending} productos`} de ${items.length}`;
+      document.getElementById('progressFill').style.width = (items.length ? 100 * (items.length - pending) / items.length : 0) + '%';
+      clearCheckedBtn.hidden = !items.some(i => i.checked);
     }
 
     // Eventos
@@ -878,6 +885,13 @@
       if (e.key === 'Enter') confirmQty(Number(qtyInput.value.replace(',', '.')));
     });
     document.getElementById('qtyCancel').addEventListener('click', () => qtyDialog.close());
+
+    document.getElementById('editOk').addEventListener('click', confirmEdit);
+    editName.addEventListener('keydown', e => {
+      if (e.key === 'Enter') confirmEdit();
+    });
+    document.getElementById('editCancel').addEventListener('click', () => editDialog.close());
+    document.getElementById('dupCancel').addEventListener('click', () => dupDialog.close());
 
     // Inicializar
     renderNewQty();
